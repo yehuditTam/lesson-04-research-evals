@@ -94,7 +94,15 @@
 
 **מימוש:** הכלל "אין רגרסיה" ב־`check()` שב־`gate.py`. כל משימה שסומנה `true` ב־`baseline.json` חייבת לעבור גם עכשיו. משימה מה־baseline שלא רצה בכלל נחשבת כישלון (fail closed). הכישלון נוסף כ־`("baseline", <כמה>, 0, "<אילו משימות>")`.
 
-**החלק ב־GitHub (ריפו, Secrets ושני PRs) לא בוצע.** השער נבדק מקומית בלבד, בשלושה תרחישים:
+**ריפו:** https://github.com/yehuditTam/lesson-04-research-evals. מפתחות Langfuse שמורים בו כ־Secrets.
+
+- **PR שעבר:** https://github.com/yehuditTam/lesson-04-research-evals/pull/1, שבו `ACTIVE = "v3"`. ה־Action עבר ✅
+- **PR שנחסם:** https://github.com/yehuditTam/lesson-04-research-evals/pull/2, שבו נמחק "כתבי במפורש מה לא מצאת" מ־v3. ה־Action נכשל ❌ וכתב הערה ב־PR
+- **צילום של ההערה ב־PR החסום:** (קובץ תמונה בהגשה)
+
+הערכים ב־CI זהים לבדיקה המקומית, כי המודל המדומה דטרמיניסטי.
+
+**בדיקות מקומיות:**
 
 | תרחיש | פקודה | תוצאה |
 |---|---|---|
