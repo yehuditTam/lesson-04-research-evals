@@ -88,7 +88,11 @@
 - m10: הסוכן עונה "420 ק״מ לפי WLTP" בלי לציין שאין מקור לטווח בחורף.
 - m04 ו־y03 נכשלו בניסוי הקודם של v3 בגלל **טעות של השופט**: העובדה מופיעה בתשובה, אבל השופט המדומה התהפך אקראית. בדקתי זאת ישירות ב־`_sim_nugget`. זו המחשה טובה לחלק 3: ציון של שופט הוא מדידה עם רעש, לא אמת.
 
-**קישור להשוואת הריצות ב־Langfuse:** `<להדביק כאן את קישור ההשוואה>`
+**קישור להשוואת הריצות ב־Langfuse** (v3 כ־baseline, מול v2 ו־v1): https://cloud.langfuse.com/project/cmx4z13g7013mad0lfpgaoiud/experiments/results?baseline=39425a8d861eb8ea&c=99f552e2f105d2ca&c=13cb5bdea43b4a45
+
+![השוואת הריצות ב־Langfuse](screenshots/langfuse-compare.png)
+
+הערה: השורה SUMMARY ב־Langfuse מחשבת ממוצע רק על העמוד המוצג (20 מתוך 30 משימות), ולכן המספרים בה שונים מעט מהטבלה למעלה. הטבלה למעלה מחושבת על כל 30 המשימות.
 
 הריצות ב־Langfuse (dataset `research/ofek-regression`):
 - Dataset: https://cloud.langfuse.com/project/cmx4z13g7013mad0lfpgaoiud/datasets/cmxdsu3mx036fad0jskw05gty
