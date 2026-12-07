@@ -104,7 +104,9 @@
 
 - **PR שעבר:** https://github.com/yehuditTam/lesson-04-research-evals/pull/1, שבו `ACTIVE = "v3"`. ה־Action עבר ✅
 - **PR שנחסם:** https://github.com/yehuditTam/lesson-04-research-evals/pull/2, שבו נמחק "כתבי במפורש מה לא מצאת" מ־v3. ה־Action נכשל ❌ וכתב הערה ב־PR
-- **צילום של ההערה ב־PR החסום:** (קובץ תמונה בהגשה)
+- **צילום של ההערה ב־PR החסום:**
+
+  ![ההערה של ה־Action ב־PR #2](screenshots/pr2-comment.png)
 
 הערכים ב־CI זהים לבדיקה המקומית, כי המודל המדומה דטרמיניסטי.
 
