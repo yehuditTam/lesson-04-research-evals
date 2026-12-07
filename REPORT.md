@@ -1,6 +1,6 @@
 # דוח: הערכת סוכן המחקר
 
-**שם:**
+**שם:לאה כהן ויהודית תם**
 
 כל הריצות: מודל מדומה (`LLM_BACKEND=sim`), 30 משימות × 3 ניסיונות, על ה־dataset `research/ofek-regression` ב־Langfuse.
 
@@ -88,7 +88,13 @@
 - m10: הסוכן עונה "420 ק״מ לפי WLTP" בלי לציין שאין מקור לטווח בחורף.
 - m04 ו־y03 נכשלו בניסוי הקודם של v3 בגלל **טעות של השופט**: העובדה מופיעה בתשובה, אבל השופט המדומה התהפך אקראית. בדקתי זאת ישירות ב־`_sim_nugget`. זו המחשה טובה לחלק 3: ציון של שופט הוא מדידה עם רעש, לא אמת.
 
-**קישור ציבורי להשוואת הריצות ב־Langfuse:** `<להדביק כאן את הקישור הציבורי>`
+**קישור להשוואת הריצות ב־Langfuse:** `<להדביק כאן את קישור ההשוואה>`
+
+הריצות ב־Langfuse (dataset `research/ofek-regression`):
+- Dataset: https://cloud.langfuse.com/project/cmx4z13g7013mad0lfpgaoiud/datasets/cmxdsu3mx036fad0jskw05gty
+- v1: https://cloud.langfuse.com/project/cmx4z13g7013mad0lfpgaoiud/experiments/results?baseline=13cb5bdea43b4a45
+- v2: https://cloud.langfuse.com/project/cmx4z13g7013mad0lfpgaoiud/experiments/results?baseline=99f552e2f105d2ca
+- v3: https://cloud.langfuse.com/project/cmx4z13g7013mad0lfpgaoiud/experiments/results?baseline=39425a8d861eb8ea
 
 ## חלק 5 (אתגר): השער
 
