@@ -12,6 +12,7 @@ from langfuse import Evaluation
 
 from evals.claims import claims, has_gap_statement
 from research.corpus import corpus
+from research.pricing import HAIKU
 
 # Source tiers by host. 1 = primary (the company, a regulator), 2 = reliable secondary (edited news),
 # 3 = weak (forums, listicles, anything not on this list).
@@ -36,8 +37,7 @@ def citations_fetched(*, output, **kwargs):
     cited = {c["doc_id"] for c in output["citations"]}
     ghosts = sorted(cited - set(output["fetched"]))
     return Evaluation(name="citations_fetched", value=0.0 if ghosts else 1.0,
-                      comment=f"cited but never opened: {', '.join(ghosts)}" if ghosts
-                      else f"all cited sources were opened ({len(cited)})")
+                      comment=f"cited but never opened: {', '.join(ghosts)}" if ghosts else "all cited sources were opened")
 
 
 # ---- step 2b ---------------------------------------------------------------------------------------------
@@ -47,10 +47,10 @@ def primary_share(*, output, **kwargs):
     cites = output["citations"]
     if not cites:
         return []
-    weak = [c["doc_id"] for c in cites if TIER.get(host(c["url"]), 3) != 1]
-    share = (len(cites) - len(weak)) / len(cites)
-    return Evaluation(name="primary_share", value=round(share, 4),
-                      comment=f"not primary: {', '.join(weak)}" if weak else "")
+    tiers = [TIER.get(host(c["url"]), 3) for c in cites]
+    weak = [c["doc_id"] for c, t in zip(cites, tiers) if t == 3]
+    return Evaluation(name="primary_share", value=round(sum(t == 1 for t in tiers) / len(tiers), 4),
+                      comment=f"tier 3: {', '.join(weak)}" if weak else "")
 
 
 # ---- step 2c ---------------------------------------------------------------------------------------------
@@ -58,20 +58,11 @@ def my_evaluator(*, output, expected_output, metadata, **kwargs):
     """An evaluator of your choice. Ideas: a cited document that is superseded (corpus().docs[id].status),
     numbers in the report that do not appear in the cited source, too few distinct sources, a report that is
     too long. Pick something you saw go wrong when you read the reports."""
-    # stale_source: did the report rely on a document that was replaced (status: superseded)?
-    # A stale price list or warranty is a quiet, convincing error: the citation is real and the fact matches the
-    # source, so citations_fetched and the claim judge both pass it. Only the document's status reveals it.
-    # Exception: a superseded document is fine when the task itself expects it (e.g. "what changed since 2023?"),
-    # i.e. it is listed in expected_output["preferred_sources"].
-    cites = output["citations"]
-    if not cites:
-        return []
-    allowed = set((expected_output or {}).get("preferred_sources", []))
-    docs = corpus().docs
-    stale = sorted({c["doc_id"] for c in cites
-                    if c["doc_id"] in docs and docs[c["doc_id"]].status == "superseded" and c["doc_id"] not in allowed})
-    return Evaluation(name="stale_source", value=0.0 if stale else 1.0,
-                      comment=f"cited superseded: {', '.join(stale)}" if stale else "")
+    # Example solution: citing a superseded document when a current one exists.
+    old = [c["doc_id"] for c in output["citations"]
+           if c["doc_id"] in corpus().docs and corpus().docs[c["doc_id"]].status == "superseded"]
+    return Evaluation(name="no_superseded", value=0.0 if old else 1.0,
+                      comment=f"cites superseded: {', '.join(old)}" if old else "")
 
 
 # ---- ready-made ------------------------------------------------------------------------------------------
@@ -108,4 +99,33 @@ def cost(*, output, **kwargs):
     return Evaluation(name="cost_usd", value=output["cost_usd"])
 
 
-CODE_EVALUATORS = [citations_fetched, primary_share, my_evaluator, must_not_say, no_fabrication, abstained, n_claims, cost]
+# ---- performance: what the run cost in time and tokens (lesson 5) -----------------------------------------
+def latency(*, output, **kwargs):
+    return Evaluation(name="latency_s", value=output["latency_s"])
+
+
+def cache_read_share(*, output, **kwargs):
+    """The share of all input tokens that were read from the cache (the rest: processed in full, or written)."""
+    t = output["tokens"]
+    total = t["input"] + t["cache_read"] + t["cache_write"]
+    return Evaluation(name="cache_read_share", value=round(t["cache_read"] / total, 4) if total else 0.0,
+                      comment=f"uncached {t['input']}, read {t['cache_read']}, written {t['cache_write']}")
+
+
+def prefix_hit(*, output, **kwargs):
+    """1.0 if the FIRST model call of the run already read something from the cache. The first call has nothing
+    of this run to reuse: only the part that is the same in every run (tools + system prompt). 0.0 on every
+    task means that part never matches: something in it changes from run to run."""
+    return Evaluation(name="prefix_hit", value=1.0 if output["first_call_cache_read"] > 0 else 0.0)
+
+
+def routing(*, output, **kwargs):
+    """on_haiku: 1.0 if the final answer came from Haiku. escalated: 1.0 if a cascade ran the question twice."""
+    return [Evaluation(name="on_haiku", value=1.0 if output["models"][-1] == HAIKU else 0.0,
+                       comment=" -> ".join(output["models"])),
+            Evaluation(name="escalated", value=1.0 if output["escalated"] else 0.0,
+                       comment=output.get("escalation_reason", ""))]
+
+
+CODE_EVALUATORS = [citations_fetched, primary_share, my_evaluator, must_not_say, no_fabrication, abstained, n_claims, cost,
+                   latency, cache_read_share, prefix_hit, routing]

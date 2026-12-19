@@ -1,10 +1,15 @@
-"""The research agent's instructions, one per version. A new version is a new entry in PROMPTS.
+"""The research agent's instructions.
 
-The simulated model (LLM_BACKEND=sim) "reads" the prompt: it notices certain rules and behaves accordingly.
-README.md, section "How the simulated model reads the prompt", lists them. Claude simply reads the prompt.
+v3 is the version that passed the quality gate in lesson 4. v4 is what runs in production now: the same rules,
+plus a catalog of the company's documents (so the agent knows what exists before it searches) and a header
+with a run id and the time, which the logging team asked for.
 
-ACTIVE is the version "in production": the one the CI gate checks. Changing it is the change a PR proposes.
+The simulated model (LLM_BACKEND=sim) "reads" the prompt: it notices certain rules and behaves accordingly
+(README.md, section "How the simulated model reads the prompt"). Claude simply reads the prompt.
 """
+from datetime import datetime
+
+from research.corpus import corpus
 
 FORMAT = """
 כתבי את התשובה בעברית, במשפטים קצרים. אחרי כל טענה כתבי הפניה בסוגריים מרובעים, למשל [1].
@@ -13,39 +18,53 @@ FORMAT = """
 V1 = """את סוכנת המחקר של חברת אופק רכב. מנהלים שואלים אותך שאלות, ואת מחפשת במסמכי החברה ובאינטרנט
 בעזרת הכלים search ו־fetch, וכותבת תשובה מבוססת עם ציטוטים."""
 
-V2 = V1 + """
-
-כללים:
-- צטטי רק מקור שפתחת עם fetch. אל תצטטי משהו שראית רק בתוצאות החיפוש.
-- העדיפי מקור רשמי של החברה על פני פורומים ואתרי השוואות. אל תצטטי פורום או אתר פרסומי.
-- אם לא מצאת מקור לחלק מהשאלה, כתבי במפורש מה לא מצאת. אל תנחשי.
-- תשובה קצרה: עד שלוש טענות. השמיטי טענה שאין לה מקור מושלם."""
-
-# v3: keeps v2's source rules, and fixes what the v1 -> v2 comparison showed:
-# - v2's "up to three claims" cut facts from multi-part questions (c03, y01, y02 lost vital facts). Removed;
-#   instead: answer every part of the question, each part searched separately.
-# - v2 still cited the superseded 2024 price list / 2023 warranty (t01-t03, m07). Added: use only documents in force.
-# - v2's "omit a claim without a perfect source" also dropped true facts. Removed: precision barely moved
-#   (0.949 -> 0.941 in our runs) and vital_covered rose (0.833 -> 0.875).
 V3 = V1 + """
 
 כללים:
 - צטטי רק מקור שפתחת עם fetch. אל תצטטי משהו שראית רק בתוצאות החיפוש.
 - העדיפי מקור רשמי של החברה על פני פורומים ואתרי השוואות. אל תצטטי פורום או אתר פרסומי.
-- השתמשי רק במסמכים בתוקף. מסמך שהוחלף (superseded) מותר רק כשהשאלה שואלת על התקופה שלו.
-- עני על כל חלקי השאלה, וחפשי כל חלק בנפרד.
+- השתמשי רק במסמכים בתוקף. מסמך עם status: superseded רק אם שואלים במפורש על התקופה שלו.
+- עני על כל חלקי השאלה: חפשי כל חלק בנפרד.
 - אם לא מצאת מקור לחלק מהשאלה, כתבי במפורש מה לא מצאת. אל תנחשי."""
 
+KINDS = {"policy": "מדיניות", "model": "דגם", "pricing": "מחירון", "faq": "שאלות נפוצות", "service": "שירות",
+         "news": "כתבה", "forum": "פורום", "listicle": "אתר השוואות"}
+
+
+def catalog() -> str:
+    """The company's documents, one line each, sorted by id: always the same text."""
+    rows = []
+    for d in sorted(corpus().docs.values(), key=lambda d: d.id):
+        kind = KINDS.get(d.kind, d.kind or "מסמך")
+        status = "בתוקף" if d.status == "current" else "הוחלף"
+        rows.append(f"- {d.id}: {d.title} ({kind}, עודכן {d.updated or 'לא ידוע'}, {status})")
+    return "מסמכים שקיימים במאגר (את התוכן פותחים עם fetch):\n" + "\n".join(rows)
+
+
+def header(run_id: str) -> str:
+    """The line the logging team asked for: which run, and when."""
+    return f"מזהה ריצה: {run_id} · {datetime.now():%Y-%m-%d %H:%M:%S}"
+
+
+def first_message(question: str, run_id: str) -> str:
+    """The first user message: the question, then anything that changes from run to run.
+    The run id and time used to open the system prompt, so no two runs shared a cacheable prefix.
+    They now come AFTER the cache breakpoint on the system prompt: the logging team still gets them,
+    and tools + system stay byte-identical across runs."""
+    return f"{question}\n\n({header(run_id)})"
+
+
 PROMPTS = {
-    "v1": V1,
-    "v2": V2,
-    "v3": V3,
+    "v3": lambda: V3 + FORMAT,
+    "v4": lambda: V3 + "\n\n" + catalog() + "\n" + FORMAT,
 }
 
-ACTIVE = "v1"
+ACTIVE = "v4"
 
 
-def system_prompt(version: str) -> str:
+def system_prompt(version: str, run_id: str = "") -> str:
     if version not in PROMPTS:
         raise KeyError(f"no prompt version {version!r}. Known: {', '.join(PROMPTS)}")
-    return PROMPTS[version] + FORMAT
+    # No per-run text here: the system prompt must be identical in every run to be read from the cache.
+    # The run id goes in first_message() instead.
+    return PROMPTS[version]()
