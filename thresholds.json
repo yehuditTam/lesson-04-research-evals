@@ -6,8 +6,8 @@
   "citation_precision": {"min": 0.85, "why": "A citation that does not support its claim misleads the reader more than no citation."},
   "groundedness": {"min": 0.80, "why": "Most claims must rest on a good source that the agent actually read."},
   "coverage": {"min": 0.85, "why": "Answers must contain the key facts, not only be careful."},
-  "vital_covered": {"min": 0.85, "why": "A missing vital fact fails the answer, even when the average looks fine."},
-  "task_pass_rate": {"min": 0.90, "why": "The share of tasks that pass in most trials. Sonnet without routing reaches 0.93; a cheaper setup may lose at most one task."},
+  "vital_covered": {"min": 0.80, "why": "A missing vital fact fails the answer, even when the average looks fine. On our dataset (my lesson 4 tasks) production Sonnet reaches 0.847, so 0.85 blocked production itself; 0.80 keeps the same margin as the kit (0.93 -> 0.85)."},
+  "task_pass_rate": {"min": 0.83, "why": "The share of tasks that pass in most trials. On our dataset (my lesson 4 tasks) Sonnet without routing reaches 0.87 (26/30); a cheaper setup may lose at most one task (25/30 = 0.833). The kit value 0.90 was set for the sample tasks."},
   "perf": {
     "_about": "The challenge of lesson 5: the budget. Measured by the run itself (bench.py prints the same numbers).",
     "cost_per_task": {"max": 0.008, "why": "Half of what production costs today (0.016). The finance team's target for next quarter."},
